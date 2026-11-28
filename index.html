@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#14100b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ninon vs Malo">
 <title>Ninon versus Malo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -102,6 +110,8 @@ button{font:inherit;font-size:18px;padding:10px 18px;border:3px solid var(--fg);
 <div class="box"><h3>Choisis ta classe</h3><div class="cards" id="cards"></div></div>
 
 <details class="box"><summary>📜 Comment jouer</summary><p class="legend">Buissons : tout le monde y est caché. Rochers : indestructibles. Souches et tonneaux : à casser.<br>Zones d'ombre (herbe sombre) : l'assassin y devient invisible quand son spécial est actif.<br>Coffres : chacun cache un pouvoir secret. Un seul coffre par joueur, l'autre est pour l'adversaire.<br>Eau : infranchissable. Lave (volcan) : on peut marcher dessus, mais elle brûle. Bombes : lâchées par les monstres (1 sur 4).<br>Herbes hautes : on s'y cache, mais elles brûlent (bombes, boule de feu). Torches : frappe-les pour les allumer ou les éteindre. Téléporteurs : marche dessus. Un troll porte la clé de la salle secrète. Détruis les nids de monstres !<br>Quand tous les monstres et les nids sont détruits, le Roi squelette arrive…</p></details>
+<button id="bInstall" class="netb" style="display:none;margin:10px auto">📲 Installer l'appli</button>
+<div id="iosHelp" class="legend" style="display:none;margin:8px auto;max-width:340px">Sur iPhone : touche <b>Partager</b> (le carré avec une flèche) puis <b>« Sur l'écran d'accueil »</b>.</div>
 <p class="legend" style="opacity:.7;font-size:10px">Graphismes : décor LPC (terrain, plantes, arbres, intérieurs, statues) et pomme/potion par Mixel. Personnages : Liberated Pixel Cup (LPC), par bluecarrot16, JaidynReiman, Eliza Wyatt, Johannes Sjölund (wulax), Stephen Challener (Redshrike) et contributeurs, licence CC-BY-SA 3.0. Loups : « [LPC] Wolf Animation » de Stephen « Redshrike » Challener et William.Thompsonj, CC-BY 3.0.</p></div>
 <div id="lobby" class="ui hid"><h2>Partie en ligne</h2><div class="box"><h3>Code de la partie</h3><div id="lCode" class="lcode">----</div><p class="legend" id="lHint"></p></div><div class="box"><h3>Joueurs</h3><div id="lPlayers"></div></div><div class="box"><h3>Ta classe</h3><div class="row" id="lCls"></div></div><div class="box"><h3>Mode</h3><div class="row"><button class="opt lm" data-m="coop">🤝 Coopération</button><button class="opt lm" data-m="duel">⚔ Duel</button></div><p class="legend" id="lModeTxt" style="margin-top:6px"></p><h3 style="margin-top:10px">Arène</h3><div class="row" id="lEnv"></div><button class="tgl" id="lShrink"><i></i><span>Le terrain rétrécit</span></button></div><div id="lStatus" class="legend"></div><button id="lGo">Lancer la partie</button><button id="lQuit">Quitter</button></div>
 <div id="pmenu" class="ui hid"><h2>Pause</h2><button id="bRep">Reprendre</button><button id="bRec">Recommencer</button><button id="bQuit">Quitter</button></div>
@@ -1363,6 +1373,15 @@ document.querySelectorAll('.lm').forEach(b=>b.onclick=()=>{if(LOB.role!='host')r
 document.getElementById('lShrink').onclick=()=>{if(LOB.role!='host')return;LOB.meta.shrink=!LOB.meta.shrink;netSendMeta();lobbyDraw();};
 document.getElementById('lGo').onclick=netLaunch;document.getElementById('lQuit').onclick=()=>netQuit('');
 
+// ===== appli installable (PWA) : installation, hors ligne, écran toujours allumé =====
+(function(){const inst=document.getElementById('bInstall'),ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if('serviceWorker' in navigator&&location.protocol=='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone)inst.style.display='block';});
+ if(ios&&!standalone&&/github\.io/.test(location.hostname)){inst.style.display='block';}
+ inst.onclick=async()=>{if(dp){dp.prompt();await dp.userChoice.catch(()=>{});dp=null;inst.style.display='none';}else if(ios)document.getElementById('iosHelp').style.display='block';};
+ addEventListener('appinstalled',()=>{inst.style.display='none';});
+ let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wl&&document.visibilityState=='visible'&&(state=='play'||state=='pause')){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null);}}catch(e){}}
+ setInterval(keepAwake,3000);document.addEventListener('visibilitychange',keepAwake);})();
 function loop(t){const dt=Math.min(50,t-last);last=t;upd(dt);draw();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 </script></body></html>
