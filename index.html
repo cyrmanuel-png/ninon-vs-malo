@@ -205,8 +205,13 @@ envThumbs();
 // tuiles selon le décor : [colonne, ligne] dans la planche
 const VOL=()=>ENV=='volcan',DJ=()=>ENV=='donjon',SN=()=>ENV=='neige';let lakes=new Set();
 function snowTree(x,y){const i=(x*7+y*3)%3;g.drawImage(ATLAS,i*48,640,48,64,x*T-8,y*T-36,48,64);}
-const redC={};function redTile(c,r,X,Y){const k=c+','+r;if(!redC[k]){const cv=document.createElement('canvas');cv.width=cv.height=32;const q=cv.getContext('2d');q.drawImage(ATLAS,c*32,r*32,32,32,0,0,32,32);
- q.globalCompositeOperation='source-atop';q.fillStyle='rgba(220,30,20,.55)';q.fillRect(0,0,32,32);redC[k]=cv;}g.drawImage(redC[k],X,Y);}
+// tonneau explosif teinté en rouge : teinte calculée pixel par pixel (fiable sur tous les téléphones),
+// et si l'image n'est pas encore prête, on dessine le tonneau normal avec un voile rouge
+const redC={};function redTile(c,r,X,Y){const k=c+','+r;
+ if(!redC[k]){try{const cv=document.createElement('canvas');cv.width=cv.height=32;const q=cv.getContext('2d');q.drawImage(ATLAS,c*32,r*32,32,32,0,0,32,32);
+  const im=q.getImageData(0,0,32,32),d=im.data;let n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<20)continue;n++;const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11);d[i]=Math.min(255,l*.55+150);d[i+1]=l*.35;d[i+2]=l*.3;}
+  if(n>40){q.putImageData(im,0,0);redC[k]=cv;}}catch(e){}}
+ if(redC[k])g.drawImage(redC[k],X,Y);else{tile(c,r,X,Y);g.fillStyle='rgba(220,30,20,.5)';g.fillRect(X+6,Y+3,20,26);}}
 // ronces : dessin procédural bien visible (4 variantes en cache)
 const brC=[];function drawBramble(v,X,Y){if(!brC[v]){const cv=document.createElement('canvas');cv.width=cv.height=32;const q=cv.getContext('2d');let sd=v*977+13;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
  q.fillStyle='rgba(60,10,30,.35)';q.beginPath();q.ellipse(16,18,15,12,0,0,7);q.fill();
