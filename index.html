@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#14100b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ninon vs Malo">
 <title>Ninon versus Malo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
@@ -95,6 +95,8 @@ button{font:inherit;font-size:18px;padding:10px 18px;border:3px solid var(--fg);
 .lp{font-size:14px;padding:4px 2px;text-align:center;color:#e8d8b0}.lp i{opacity:.7;font-size:12px}
 .opt.lc,.opt.lm,.opt.le{font-family:'Cinzel',serif;font-weight:800;color:#e8d8b0;background:#1a150f;border:2px solid #4a3a22;border-radius:10px}.opt.lc.on,.opt.lm.on,.opt.le.on{opacity:1;border-color:#e2c477;background:#3a2c18}
 #lobby button:disabled{cursor:default}
+body{-webkit-touch-callout:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}button,.opt,#ctrl *{touch-action:manipulation}input{-webkit-user-select:text;user-select:text}
+#lName{font-family:'Cinzel',serif;font-weight:800;font-size:17px;width:170px;padding:6px 10px;border-radius:8px;border:2px solid #8a6a2e;background:#0e0b08;color:#f6e2a0;text-align:center}
 @media (max-width:700px){.cards{grid-template-columns:repeat(2,1fr)}.card{padding:8px 6px 32px}.pvw{width:72px;height:72px}.pv{width:64px;height:64px}.ui h2{font-size:24px}}
 </style></head><body>
 <div id="ctrl"></div><canvas id="c"></canvas><div id="frame"></div>
@@ -113,7 +115,8 @@ button{font:inherit;font-size:18px;padding:10px 18px;border:3px solid var(--fg);
 <button id="bInstall" class="netb" style="display:none;margin:10px auto">📲 Installer l'appli</button>
 <div id="iosHelp" class="legend" style="display:none;margin:8px auto;max-width:340px">Sur iPhone : touche <b>Partager</b> (le carré avec une flèche) puis <b>« Sur l'écran d'accueil »</b>.</div>
 <p class="legend" style="opacity:.7;font-size:10px">Graphismes : décor LPC (terrain, plantes, arbres, intérieurs, statues) et pomme/potion par Mixel. Personnages : Liberated Pixel Cup (LPC), par bluecarrot16, JaidynReiman, Eliza Wyatt, Johannes Sjölund (wulax), Stephen Challener (Redshrike) et contributeurs, licence CC-BY-SA 3.0. Loups : « [LPC] Wolf Animation » de Stephen « Redshrike » Challener et William.Thompsonj, CC-BY 3.0.</p></div>
-<div id="lobby" class="ui hid"><h2>Partie en ligne</h2><div class="box"><h3>Code de la partie</h3><div id="lCode" class="lcode">----</div><p class="legend" id="lHint"></p></div><div class="box"><h3>Joueurs</h3><div id="lPlayers"></div></div><div class="box"><h3>Ta classe</h3><div class="row" id="lCls"></div></div><div class="box"><h3>Mode</h3><div class="row"><button class="opt lm" data-m="coop">🤝 Coopération</button><button class="opt lm" data-m="duel">⚔ Duel</button></div><p class="legend" id="lModeTxt" style="margin-top:6px"></p><h3 style="margin-top:10px">Arène</h3><div class="row" id="lEnv"></div><button class="tgl" id="lShrink"><i></i><span>Le terrain rétrécit</span></button></div><div id="lStatus" class="legend"></div><button id="lGo">Lancer la partie</button><button id="lQuit">Quitter</button></div>
+<div id="lobby" class="ui hid"><h2>Partie en ligne</h2><div class="box"><h3>Code de la partie</h3><div id="lCode" class="lcode">----</div><p class="legend" id="lHint"></p></div><div class="box"><h3>Joueurs</h3><div id="lPlayers"></div></div><div class="box"><h3>Ton prénom</h3><div class="row"><input id="lName" maxlength="10" autocomplete="off"></div></div>
+<div class="box"><h3>Ta classe</h3><div class="row" id="lCls"></div></div><div class="box"><h3>Mode</h3><div class="row"><button class="opt lm" data-m="coop">🤝 Coopération</button><button class="opt lm" data-m="duel">⚔ Duel</button></div><p class="legend" id="lModeTxt" style="margin-top:6px"></p><h3 style="margin-top:10px">Arène</h3><div class="row" id="lEnv"></div><button class="tgl" id="lShrink"><i></i><span>Le terrain rétrécit</span></button></div><div id="lStatus" class="legend"></div><button id="lGo">Lancer la partie</button><button id="lQuit">Quitter</button></div>
 <div id="pmenu" class="ui hid"><h2>Pause</h2><button id="bRep">Reprendre</button><button id="bRec">Recommencer</button><button id="bQuit">Quitter</button></div>
 <div id="over" class="ui hid"><h2 id="overT"></h2><div id="stats"></div><button id="bRec2">Recommencer</button><button id="bQuit2">Quitter</button></div>
 <script>
@@ -1226,12 +1229,15 @@ async function netJoin(){try{const code=(document.getElementById('jCode').value|
   LOB.role='guest';LOB.code=code;LOB.meta=m;LOB.other=null;LOB.otherOn=true;NET.gen=-1;
   await TR.set('pg',JSON.stringify(Object.assign(myInfo(),{uid:TR.uid})));await TR.set('pgOn',true);TR.onDisc('pgOn',false);
   LOB.un.push(TR.on('meta',v=>{if(!v)return;LOB.meta=JSON.parse(v);if(LOB.meta.st=='closed'&&LOB.role){netQuit('L\'hôte a quitté la partie.');return;}lobbyDraw();}));
-  LOB.un.push(TR.on('ph',v=>{LOB.other=v?JSON.parse(v):null;lobbyDraw();}));
+  LOB.un.push(TR.on('ph',v=>{LOB.other=v?JSON.parse(v):null;fixSameName();lobbyDraw();}));
   LOB.un.push(TR.on('phOn',v=>{LOB.otherOn=v!==false;lobbyDraw();}));
   LOB.un.push(TR.on('init',v=>{if(!v)return;const I=JSON.parse(v);if(I.gen!==NET.gen)guestStart(I);}));
   LOB.un.push(TR.on('s',v=>{if(v&&NET.guest)guestRecv(v);}));
   netErr('');lobbyOpen();}catch(e){netErr(fbErr(e));}}
-function lobbyOpen(){hide('menu');show('lobby');const cl=document.getElementById('lCls');cl.innerHTML='';
+function setMyName(n){n=(n||'').trim().slice(0,10)||'Joueur';document.getElementById('pname').value=n;document.getElementById('lName').value=n;try{localStorage.setItem('nvm-name',n);}catch(e){}}
+function fixSameName(){if(!LOB.other||!LOB.role)return;const me=myInfo().name;if(me.toLowerCase()!==String(LOB.other.name||'').toLowerCase())return;
+ if(LOB.role!='guest')return;const alt=/^ninon$/i.test(me)?'Malo':/^malo$/i.test(me)?'Ninon':(me.slice(0,9)+'2');setMyName(alt);netSendMe();LOB.note='Même prénom que l\'autre joueur : tu t\'appelles maintenant '+alt+'. ';}
+function lobbyOpen(){hide('menu');show('lobby');document.getElementById('lName').value=myInfo().name;const cl=document.getElementById('lCls');cl.innerHTML='';
  for(const k in CL){const b=document.createElement('button');b.className='opt lc';b.dataset.k=k;b.textContent=CL[k].nom;b.onclick=()=>{LOB.me.cls=k;netSendMe();lobbyDraw();};cl.appendChild(b);}
  const le=document.getElementById('lEnv');le.innerHTML='';for(const [k,n] of [['foret','Forêt'],['volcan','Volcan'],['donjon','Donjon'],['neige','Neige']]){const b=document.createElement('button');b.className='opt le';b.dataset.e=k;b.textContent=n;b.onclick=()=>{if(LOB.role!='host')return;LOB.meta.env=k;netSendMeta();lobbyDraw();};le.appendChild(b);}
  lobbyDraw();}
@@ -1248,7 +1254,7 @@ function lobbyDraw(){if(!LOB.role)return;const m=LOB.meta||{},host=LOB.role=='ho
  const sh=document.getElementById('lShrink');sh.classList.toggle('on',!!m.shrink);sh.disabled=!host;
  document.getElementById('lModeTxt').textContent=m.mode=='duel'?'Chacun pour soi : on peut se taper dessus, les monstres sont là aussi. Le dernier debout gagne.':'Ensemble contre les monstres et le roi. Si l\'un tombe, il revient au bout de 8 s.';
  const go=document.getElementById('lGo');go.style.display=host?'':'none';go.disabled=!(o&&LOB.otherOn);go.style.opacity=go.disabled?.45:1;
- if(!host)document.getElementById('lStatus').textContent='L\'hôte va lancer la partie…';else document.getElementById('lStatus').textContent=o&&LOB.otherOn?'Prêt !':'';}
+ if(!host)document.getElementById('lStatus').textContent=(LOB.note||'')+'L\'hôte va lancer la partie…';else document.getElementById('lStatus').textContent=o&&LOB.otherOn?'Prêt !':'';}
 function netLaunch(){if(LOB.role!='host'||!LOB.other)return;NET.on=true;NET.host=true;NET.guest=false;MODE=LOB.meta.mode;ENV=LOB.meta.env;SHRINK=!!LOB.meta.shrink;NET.guestInfo=LOB.other;
  PNAME=myInfo().name;start(LOB.me.cls);}
 function netRematch(){if(!NET.host)return;NET.over=null;start(LOB.me.cls);}
@@ -1368,7 +1374,9 @@ function guestUpd(dt){if(state!='play'&&state!='over')return;const now=performan
 // boutons du menu et du salon
 document.getElementById('bHost').onclick=netHost;document.getElementById('bJoin').onclick=netJoin;
 document.getElementById('jCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');});
-document.getElementById('pname').addEventListener('change',()=>netSendMe());
+document.getElementById('pname').addEventListener('change',()=>{setMyName(document.getElementById('pname').value);netSendMe();});
+document.getElementById('lName').addEventListener('change',()=>{setMyName(document.getElementById('lName').value);netSendMe();fixSameName();lobbyDraw();});
+try{const n=localStorage.getItem('nvm-name');if(n)document.getElementById('pname').value=n;}catch(e){}
 document.querySelectorAll('.lm').forEach(b=>b.onclick=()=>{if(LOB.role!='host')return;LOB.meta.mode=b.dataset.m;netSendMeta();lobbyDraw();});
 document.getElementById('lShrink').onclick=()=>{if(LOB.role!='host')return;LOB.meta.shrink=!LOB.meta.shrink;netSendMeta();lobbyDraw();};
 document.getElementById('lGo').onclick=netLaunch;document.getElementById('lQuit').onclick=()=>netQuit('');
