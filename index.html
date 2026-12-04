@@ -3185,15 +3185,35 @@ addEventListener('keydown',e=>{const k=kmap[e.key]||kmap[(e.key||'').toLowerCase
  if(e.key=='Escape')pause();});
 addEventListener('keyup',e=>{if(e.key==' ')chgEnd();const k=kmap[e.key]||kmap[(e.key||'').toLowerCase()];if(k)release(k);});
 addEventListener('blur',()=>held=[]);
+const isM=e=>e.pointerType=='mouse'||e.pointerType=='pen';
 document.querySelectorAll('#pad div').forEach(b=>{const d=b.dataset.d;
- b.addEventListener('pointerdown',e=>{e.preventDefault();press(d);});
- ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>release(d)));});
-document.getElementById('atk').addEventListener('pointerdown',e=>{e.preventDefault();act('atk');chgStart();});
-for(const ev of ['pointerup','pointercancel','pointerleave'])document.getElementById('atk').addEventListener(ev,()=>chgEnd());
-document.getElementById('item').addEventListener('pointerdown',e=>{e.preventDefault();act('item');});
-document.getElementById('spe').addEventListener('pointerdown',e=>{e.preventDefault();act('spe');});
-document.getElementById('pow').addEventListener('pointerdown',e=>{e.preventDefault();act('pow');});
-document.getElementById('bomb').addEventListener('pointerdown',e=>{e.preventDefault();act('bomb');});
+ b.addEventListener('pointerdown',e=>{if(!isM(e))return;e.preventDefault();press(d);});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{if(isM(e))release(d);}));});
+document.getElementById('atk').addEventListener('pointerdown',e=>{if(!isM(e))return;e.preventDefault();act('atk');chgStart();});
+for(const ev of ['pointerup','pointercancel','pointerleave'])document.getElementById('atk').addEventListener(ev,e=>{if(isM(e))chgEnd();});
+for(const id of ['item','spe','pow','bomb'])document.getElementById(id).addEventListener('pointerdown',e=>{if(!isM(e))return;e.preventDefault();act(id);});
+// Tactile : chaque doigt est suivi ; la croix marche à l'angle (pas de zone morte), on peut glisser d'une direction à l'autre
+const TCH=new Map(),padEl=document.getElementById('pad');
+function padDir(x,y){const r=padEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=x-cx,dy=y-cy,R=r.width/2;
+ if(Math.hypot(dx,dy)<R*.14)return null;return Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u');}
+const vis=el=>{const r=el.getBoundingClientRect();return r.width>0&&getComputedStyle(el).visibility!='hidden';};
+function inPad(x,y){if(!vis(padEl))return false;const r=padEl.getBoundingClientRect(),m=r.width*.25;return x>r.left-m&&x<r.right+m&&y>r.top-m&&y<r.bottom+m;}
+function tStart(e){let used=false;for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
+  if(inPad(x,y)){const d=padDir(x,y);TCH.set(t.identifier,{k:'pad',d});if(d)press(d);used=true;continue;}
+  const el=document.elementFromPoint(x,y),b=el&&el.closest&&el.closest('#atk,#spe,#pow,#item,#bomb');
+  if(b&&vis(b)){const id=b.id;TCH.set(t.identifier,{k:id});act(id);if(id=='atk')chgStart();used=true;}}
+ if(used&&e.cancelable)e.preventDefault();}
+function tMove(e){let used=false;for(const t of e.changedTouches){const o=TCH.get(t.identifier);if(!o)continue;used=true;
+  if(o.k=='pad'){const d=padDir(t.clientX,t.clientY);if(d!=o.d){if(o.d)release(o.d);o.d=d;if(d)press(d);}}}
+ if(used&&e.cancelable)e.preventDefault();}
+function tEnd(e){let used=false;for(const t of e.changedTouches){const o=TCH.get(t.identifier);if(!o)continue;used=true;TCH.delete(t.identifier);
+  if(o.k=='pad'){if(o.d&&![...TCH.values()].some(v=>v.k=='pad'&&v.d==o.d))release(o.d);}else if(o.k=='atk')chgEnd();}
+ if(used&&e.cancelable)e.preventDefault();}
+document.addEventListener('touchstart',tStart,{passive:false,capture:true});
+document.addEventListener('touchmove',tMove,{passive:false,capture:true});
+document.addEventListener('touchend',tEnd,{passive:false,capture:true});
+document.addEventListener('touchcancel',tEnd,{passive:false,capture:true});
+addEventListener('visibilitychange',()=>{if(document.hidden){TCH.clear();held=[];}});
 function act(k,e){if(k=='item'&&NET.guest){netAct('item');return;}if(k=='emo'){emote(e);if(NET.guest)netAct('emo',e);return;}if(NET.guest){netAct(k);return;}const fn={atk:attack,spe:special,pow:power,bomb:throwBomb,item:useItem,push:pushAttack}[k];if(NET.on){if(P.dead)return;ATK=P;try{fn();}finally{ATK=null;}}else fn();}
 function pause(){if(state!='play')return;held=[];document.getElementById('bRec').style.display=NET.on?'none':'';if(NET.on){show('pmenu');return;}state='pause';show('pmenu');}
 document.getElementById('pause').onclick=pause;
@@ -3815,7 +3835,7 @@ const pv=e=>e.preventDefault();
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,pv,{passive:false}));
 document.addEventListener('dblclick',pv,{passive:false});
 let lt=0;document.addEventListener('touchend',e=>{const n=Date.now(),t=e.target,tg=t&&t.tagName;
- if(n-lt<350&&!(tg=='INPUT'||tg=='BUTTON'||tg=='SELECT'||(t.closest&&t.closest('button,.opt,input')))){e.preventDefault();}lt=n;},{passive:false});
+ if(n-lt<350&&e.cancelable&&!(tg=='INPUT'||tg=='BUTTON'||tg=='SELECT'||(t.closest&&t.closest('button,.opt,input,#pad,#act,#pow,#item,#bomb,#emos')))){e.preventDefault();}lt=n;},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
 const m=document.querySelector('meta[name=viewport]');
 function unzoom(){const vv=window.visualViewport;if(vv&&vv.scale>1.01&&m){const c=m.content;m.content=c.replace('maximum-scale=1','maximum-scale=1.0001');setTimeout(()=>{m.content=c;window.scrollTo(0,0);},30);}}
